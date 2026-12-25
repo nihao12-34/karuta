@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>れんげの家 カルタ</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+      background: linear-gradient(135deg, #fef9e7 0%, #f5e6c8 100%);
+      color: #2c1810;
+      min-height: 100vh;
+      padding: 1rem;
+    }
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    h1 {
+      text-align: center;
+      font-size: clamp(1.5rem, 5vw, 2.2rem);
+      color: #5c3d2e;
+      margin-bottom: 0.5rem;
+    }
+    .subtitle {
+      text-align: center;
+      font-size: clamp(0.95rem, 3vw, 1.1rem);
+      color: #7d5a4a;
+      margin-bottom: 1.5rem;
+    }
+
+    /* スタート画面 */
+    .start-screen {
+      text-align: center;
+      padding: 2rem 1rem;
+    }
+    .start-screen p {
+      font-size: clamp(1rem, 2.5vw, 1.2rem);
+      margin-bottom: 2rem;
+      line-height: 1.7;
+    }
+    .btn-big {
+      display: inline-block;
+      padding: 1rem 3rem;
+      font-size: clamp(1.3rem, 4vw, 1.8rem);
+      font-weight: bold;
+      background: #8b4513;
+      color: #fff;
+      border: none;
+      border-radius: 16px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(139,69,19,.35);
+    }
+    .btn-big:hover, .btn-big:focus {
+      background: #a0522d;
+      transform: scale(1.02);
+    }
+    .btn-big:active { transform: scale(0.98); }
+
+    /* 読み札エリア */
+    .yomifuda-area {
+      background: #fff;
+      border: 4px solid #8b4513;
+      border-radius: 20px;
+      padding: 1.5rem 2rem;
+      margin-bottom: 2rem;
+      text-align: center;
+      min-height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .yomifuda-label {
+      font-size: 1rem;
+      color: #7d5a4a;
+      margin: 0 0 0.5rem 0;
+    }
+    .yomifuda-text {
+      font-size: clamp(1.4rem, 4vw, 2rem);
+      font-weight: bold;
+      line-height: 1.6;
+      color: #2c1810;
+    }
+
+    .prompt-text {
+      font-size: clamp(1.1rem, 3vw, 1.3rem);
+      color: #5c3d2e;
+      margin: 1rem 0 0.5rem 0;
+      font-weight: bold;
+    }
+    .voice-row {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin: 0.5rem 0 1rem 0;
+    }
+    .btn-mic {
+      padding: 1rem 2rem;
+      font-size: clamp(1.1rem, 3vw, 1.3rem);
+      font-weight: bold;
+      background: #2d5a27;
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(45,90,39,.3);
+    }
+    .btn-mic:hover { background: #3d6b35; }
+    .btn-mic:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-mic.listening { background: #8b3a3a; animation: pulse 1s infinite; }
+    @keyframes pulse { 50% { opacity: 0.85; } }
+    .mic-status {
+      font-size: 1rem;
+      color: #5c3d2e;
+    }
+    .hint-row {
+      margin: 1.25rem 0 0.5rem 0;
+    }
+    .btn-hint {
+      padding: 0.9rem 1.8rem;
+      font-size: clamp(1.05rem, 3vw, 1.25rem);
+      font-weight: bold;
+      background: #7d5a4a;
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(125,90,74,.3);
+    }
+    .btn-hint:hover { background: #8b6b5b; }
+    .btn-hint:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-hint.revealed { background: #5c6b5c; }
+    .hint-area {
+      margin-top: 1rem;
+    }
+    .hint-area .or-divider {
+      margin-top: 0;
+    }
+    .or-divider {
+      font-size: 1rem;
+      color: #7d5a4a;
+      margin: 1rem 0 0.5rem 0;
+    }
+
+    /* 読み上げボタン */
+    .read-aloud-btn {
+      margin-top: 1rem;
+      padding: 0.75rem 1.5rem;
+      font-size: 1.1rem;
+      background: #5c3d2e;
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+    .read-aloud-btn:hover { background: #7d5a4a; }
+
+    /* 取り札グリッド */
+    .torifuda-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-top: 0.5rem;
+    }
+    .torifuda-card {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 80px;
+      padding: 1rem 1.25rem;
+      background: #fff;
+      border: 4px solid #8b4513;
+      border-radius: 16px;
+      font-size: clamp(1.2rem, 3.5vw, 1.6rem);
+      font-weight: bold;
+      color: #2c1810;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.2s;
+      box-shadow: 0 4px 12px rgba(0,0,0,.1);
+    }
+    .torifuda-card:hover {
+      background: #fef9e7;
+      transform: scale(1.05);
+    }
+    .torifuda-card:active { transform: scale(0.98); }
+    .torifuda-card.correct {
+      background: #2d5a27;
+      color: #fff;
+      border-color: #1e3d1a;
+      pointer-events: none;
+    }
+    .torifuda-card.wrong {
+      background: #8b3a3a;
+      color: #fff;
+      border-color: #5c2525;
+      animation: shake 0.4s;
+    }
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+
+    /* 結果・メッセージ */
+    .message {
+      text-align: center;
+      font-size: clamp(1.2rem, 3vw, 1.6rem);
+      margin-top: 1.5rem;
+      min-height: 2.5rem;
+      font-weight: bold;
+    }
+    .message.correct-msg { color: #2d5a27; }
+    .message.wrong-msg { color: #8b3a3a; }
+    .meaning-row {
+      margin-top: 1rem;
+      text-align: center;
+    }
+    .btn-meaning {
+      padding: 0.6rem 1.4rem;
+      font-size: 1rem;
+      background: #4b5563;
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .btn-meaning:hover { background: #374151; }
+    .meaning-text {
+      margin-top: 0.5rem;
+      font-size: 1rem;
+      line-height: 1.6;
+      color: #374151;
+      text-align: left;
+      max-width: 720px;
+      margin-left: auto;
+      margin-right: auto;
+      background: rgba(255,255,255,0.7);
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
+    }
+
+    /* 次へボタン */
+    .next-btn {
+      display: block;
+      margin: 1.5rem auto 0;
+      padding: 1rem 2.5rem;
+      font-size: 1.3rem;
+      background: #5c3d2e;
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+    .next-btn:hover { background: #7d5a4a; }
+    .next-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    /* ゲーム終了 */
+    .result-screen {
+      text-align: center;
+      padding: 2rem 1rem;
+    }
+    .result-screen h2 {
+      font-size: clamp(1.5rem, 4vw, 2rem);
+      color: #5c3d2e;
+      margin-bottom: 1rem;
+    }
+    .result-screen .score {
+      font-size: clamp(2rem, 6vw, 3rem);
+      color: #8b4513;
+      margin: 1rem 0;
+    }
+    .result-screen .again {
+      margin-top: 2rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>れんげの家</h1>
+    <p class="subtitle">前半を見て、つづき（後半）を言ってね</p>
+
+    <div id="start-screen" class="start-screen">
+      <p>ことわざの<strong>前半</strong>が表示されます。<br><strong>つづき（後半）</strong>を声で言ってね。<br>わからなければ「ヒント」を押すと候補が出るから、その中からタップしてえらべるよ。</p>
+      <button type="button" class="btn-big" id="start-btn">はじめる</button>
+    </div>
+
+    <div id="game-screen" style="display: none;">
+      <div class="yomifuda-area">
+        <div>
+          <p class="yomifuda-label">前半</p>
+          <p class="yomifuda-text" id="yomifuda-text"></p>
+          <button type="button" class="read-aloud-btn" id="read-aloud-btn">🔊 前半を読む</button>
+        </div>
+      </div>
+      <p class="prompt-text" id="prompt-text">つづきを言ってね →</p>
+      <div class="voice-row">
+        <button type="button" class="btn-mic" id="mic-btn">🎤 マイクで答える</button>
+        <span class="mic-status" id="mic-status"></span>
+      </div>
+      <div class="hint-row">
+        <button type="button" class="btn-hint" id="hint-btn">💡 ヒント（候補を見る）</button>
+      </div>
+      <div class="hint-area" id="hint-area" style="display: none;">
+        <p class="or-divider">候補からえらんでタップ</p>
+        <div class="torifuda-grid" id="torifuda-grid"></div>
+      </div>
+      <p class="message" id="message"></p>
+      <div class="meaning-row">
+        <button type="button" class="btn-meaning" id="meaning-btn">📝 意味をみる</button>
+        <p class="meaning-text" id="meaning-text" style="display: none;"></p>
+      </div>
+      <button type="button" class="next-btn" id="next-btn" style="display: none;">つぎへ</button>
+    </div>
+
+    <div id="result-screen" class="result-screen" style="display: none;">
+      <h2>おつかれさまでした</h2>
+      <p class="score" id="final-score"></p>
+      <p>また遊んでね。</p>
+      <button type="button" class="btn-big again" id="again-btn">もういちどあそぶ</button>
+    </div>
+  </div>
+
+  <script>
+    // ことわざ（前半 → 後半を言う）
+    const KARUTA_DATA = [
+      { kami: '犬も歩けば', shimo: '棒に当たる' },
+      { kami: '論より', shimo: '証拠' },
+      { kami: '花より', shimo: '団子' },
+      { kami: '二度あることは', shimo: '三度ある' },
+      { kami: '千里の道も', shimo: '一歩から' },
+      { kami: '好きこそ', shimo: '物の上手なれ' },
+      { kami: 'ちりも積もれば', shimo: '山となる' },
+      { kami: '聞くは一時の恥、', shimo: '聞かぬは一生の恥' },
+      { kami: '石の上にも', shimo: '三年' },
+      { kami: '急がば', shimo: '回れ' },
+      { kami: '知らぬが', shimo: '仏' },
+      { kami: '縁の下の', shimo: '力持ち' },
+      { kami: '良薬は', shimo: '口に苦し' },
+      { kami: '旅は道連れ', shimo: '世は情け' },
+      { kami: '時は', shimo: '金なり' },
+      { kami: '捕らぬ狸の', shimo: '皮算用' },
+      { kami: '三人寄れば', shimo: '文殊の知恵' },
+      { kami: '案ずるより', shimo: '産むがやすし' },
+      { kami: '笑う門には', shimo: '福来たる' },
+      { kami: '猿も', shimo: '木から落ちる' },
+      { kami: '七転び', shimo: '八起き' },
+      { kami: '早起きは', shimo: '三文の徳' },
+      { kami: '猫に', shimo: '小判' },
+      { kami: '亀の甲より', shimo: '年の功' },
+      { kami: '馬の耳に', shimo: '念仏' },
+      { kami: '鬼に', shimo: '金棒' },
+      { kami: '棚から', shimo: 'ぼたもち' },
+      { kami: '雨降って', shimo: '地固まる' },
+      { kami: 'となりの芝生は', shimo: '青く見える' },
+      { kami: '能ある鷹は', shimo: '爪を隠す' },
+      { kami: '終わりよければ', shimo: 'すべてよし' },
+      { kami: '腹が減っては', shimo: '戦ができぬ' },
+      { kami: '失敗は', shimo: '成功のもと' },
+      { kami: '善は', shimo: '急げ' },
+      { kami: '親しき仲にも', shimo: '礼儀あり' },
+      { kami: '住めば', shimo: '都' },
+      { kami: '海老で', shimo: '鯛を釣る' },
+      { kami: '目は口ほどに', shimo: '物を言う' },
+      { kami: 'かわいい子には', shimo: '旅をさせよ' },
+      { kami: '残り物には', shimo: '福がある' },
+      { kami: '果報は', shimo: '寝て待て' },
+      { kami: '弘法も', shimo: '筆の誤り' },
+      { kami: '灯台', shimo: 'もと暗し' },
+      { kami: '火のない所に', shimo: '煙は立たぬ' },
+      { kami: '帯に短し', shimo: 'たすきに長し' },
+      { kami: '類は', shimo: '友を呼ぶ' },
+      { kami: '渡る世間に', shimo: '鬼はなし' },
+      { kami: '餅は', shimo: '餅屋' },
+      { kami: '暑さ寒さも', shimo: '彼岸まで' },
+      { kami: '桃栗三年', shimo: '柿八年' },
+      { kami: '頭隠して', shimo: '尻隠さず' },
+      { kami: '井の中の蛙', shimo: '大海を知らず' },
+      { kami: '石橋を', shimo: 'たたいて渡る' },
+      { kami: '後の', shimo: '祭り' },
+      { kami: '言わぬが', shimo: '花' },
+      { kami: '嘘つきは', shimo: '泥棒のはじまり' },
+      { kami: '嘘から出た', shimo: 'まこと' },
+      { kami: '絵に描いた', shimo: '餅' },
+      { kami: '同じ釜の', shimo: '飯を食う' },
+      { kami: '鬼の目にも', shimo: '涙' },
+      { kami: '親の心', shimo: '子知らず' },
+      { kami: '蛙の子は', shimo: '蛙' },
+      { kami: 'かっぱの', shimo: '川流れ' },
+      { kami: '壁に耳あり', shimo: '障子に目あり' },
+      { kami: '苦あれば', shimo: '楽あり' },
+      { kami: '芸は', shimo: '身を助ける' },
+      { kami: '光陰', shimo: '矢のごとし' },
+      { kami: '転ばぬ先の', shimo: '杖' },
+      { kami: '五十歩', shimo: '百歩' },
+      { kami: '山椒は小粒でも', shimo: 'ぴりりと辛い' },
+      { kami: '三度目の', shimo: '正直' },
+      { kami: '朱に交われば', shimo: '赤くなる' },
+      { kami: '初心', shimo: '忘るべからず' },
+      { kami: '雀百まで', shimo: '踊り忘れず' },
+      { kami: '備えあれば', shimo: '憂いなし' },
+      { kami: '立つ鳥', shimo: '跡を濁さず' },
+      { kami: '月と', shimo: 'すっぽん' },
+      { kami: '十人', shimo: '十色' },
+      { kami: 'どんぐりの', shimo: '背比べ' },
+      { kami: 'ない袖は', shimo: '振れぬ' },
+      { kami: '情けは', shimo: '人のためならず' },
+      { kami: '習うより', shimo: '慣れよ' },
+      { kami: '二兎を追う者は', shimo: '一兎をも得ず' },
+      { kami: 'ぬかに', shimo: '釘' },
+      { kami: '寝耳に', shimo: '水' },
+      { kami: 'のどもと過ぎれば', shimo: '熱さを忘れる' },
+      { kami: 'のれんに', shimo: '腕押し' },
+      { kami: '人の噂も', shimo: '七十五日' },
+      { kami: '百聞は', shimo: '一見にしかず' },
+      { kami: '負けるが', shimo: '勝ち' },
+      { kami: '待てば海路の', shimo: '日和あり' },
+      { kami: '馬子にも', shimo: '衣装' },
+      { kami: '実るほど', shimo: '頭を垂れる稲穂かな' },
+      { kami: '病は', shimo: '気から' },
+      { kami: '安物買いの', shimo: '銭失い' },
+      { kami: '来年のことを言えば', shimo: '鬼が笑う' },
+      { kami: '若い時の苦労は', shimo: '買ってでもせよ' },
+      { kami: 'ローマは', shimo: '一日にしてならず' },
+      { kami: '一石', shimo: '二鳥' },
+      { kami: '一年の計は', shimo: '元旦にあり' },
+    ];
+
+    let deck = [];
+    let currentIndex = 0;
+    let score = 0;
+    let answered = false;
+    let recognition = null;
+
+    const startScreen = document.getElementById('start-screen');
+    const gameScreen = document.getElementById('game-screen');
+    const resultScreen = document.getElementById('result-screen');
+    const yomifudaText = document.getElementById('yomifuda-text');
+    const torifudaGrid = document.getElementById('torifuda-grid');
+    const messageEl = document.getElementById('message');
+    const nextBtn = document.getElementById('next-btn');
+    const readAloudBtn = document.getElementById('read-aloud-btn');
+    const micBtn = document.getElementById('mic-btn');
+    const micStatus = document.getElementById('mic-status');
+    const hintBtn = document.getElementById('hint-btn');
+    const hintArea = document.getElementById('hint-area');
+    const meaningBtn = document.getElementById('meaning-btn');
+    const meaningText = document.getElementById('meaning-text');
+
+    const MEANING_MAP = {
+      '犬も歩けば 棒に当たる': '何か行動すると、思わぬよいこと・悪いことに出会う、という意味です。じっとしているより、動いてみることも大事という教えです。',
+      '論より 証拠': 'あれこれ言い合うよりも、はっきりした事実や証拠を見せるのが一番という意味です。',
+      '花より 団子': 'きれいなものよりも、実際に役に立つものや食べ物を好むという意味です。',
+      '二度あることは 三度ある': '同じようなことは二度あれば三度目も起こりやすい、という注意の言葉です。',
+      '千里の道も 一歩から': 'どんな大きなことも、小さな一歩から始まるという意味です。少しずつ進めばよいという励ましの言葉です。',
+      '好きこそ 物の上手なれ': '好きなことは一生けんめい続けられるので、自然と上手になるという意味です。',
+      'ちりも積もれば 山となる': '小さなことも積み重なると大きな力になるという意味です。貯金や努力のたとえに使います。',
+      '聞くは一時の恥、 聞かぬは一生の恥': 'わからないことを聞くのは少し恥ずかしいけれど、聞かないままだと一生恥ずかしい思いをする、だからききましょうという意味です。',
+      '石の上にも 三年': 'つらくても、あきらめずに続ければ、いつかよい結果が出るという意味です。',
+      '急がば 回れ': '急いでいるときこそ、安全な道・確かな方法を選んだほうが、けっきょく早く着くという意味です。',
+      '知らぬが 仏': 'いやなことも、知らなければ平和でいられるという意味です。ただし、知らないままでよいとはかぎりません。',
+      '縁の下の 力持ち': '目立たないところで、しっかり周りを支えている人のことです。',
+      '良薬は 口に苦し': '体によい薬ほど、飲むときは苦く感じる、というたとえから、ためになる忠告ほど耳が痛いという意味です。',
+      '旅は道連れ 世は情け': '旅ではいっしょに行く仲間が大事なように、世の中は人と人との思いやりで成り立っているという意味です。',
+      '時は 金なり': '時間はお金のように大切なものだから、むだにしてはいけないという意味です。',
+      '捕らぬ狸の 皮算用': 'まだ手に入っていないものをあてにして、先の計算ばかりするな、という注意の言葉です。',
+      '三人寄れば 文殊の知恵': 'ふつうの人でも、三人集まって考えればよい知恵が出るという意味です。',
+      '案ずるより 産むがやすし': 'やる前にあれこれ心配するより、実際にやってみると案外うまくいくことが多いという意味です。',
+      '笑う門には 福来たる': 'いつも笑ってくらしている家には、しあわせがやってくる、という意味です。',
+      '猿も 木から落ちる': 'どんなに上手な人でも、たまには失敗することがある、という意味です。',
+      '七転び 八起き': '何度失敗しても、あきらめずに立ち上がることが大切、という意味です。',
+      '早起きは 三文の徳': '朝早く起きると、少しでもよいことがある、という意味です。',
+      '猫に 小判': '価値のわからない人に大切なものをあげても、役に立たない、という意味です。',
+      '亀の甲より 年の功': '長く生きてきた人の経験や知恵は、とても値打ちがある、という意味です。',
+      '馬の耳に 念仏': 'いくら言って聞かせても、まったく効き目がない、という意味です。',
+      '鬼に 金棒': '強いものが、さらに強くなる、という意味です。',
+      '棚から ぼたもち': '何もしていないのに、思いがけないよいことがやってくる、という意味です。',
+      '雨降って 地固まる': 'もめごとのあとは、かえって前よりよくなる、という意味です。',
+      'となりの芝生は 青く見える': 'ほかの人のものは、自分のものよりよく見える、という意味です。',
+      '能ある鷹は 爪を隠す': '本当に力のある人は、それをじまんしない、という意味です。',
+      '終わりよければ すべてよし': '最後がうまくいけば、とちゅうの失敗は気にしなくてよい、という意味です。',
+      '腹が減っては 戦ができぬ': 'おなかがすいていては、よい仕事はできない、という意味です。',
+      '失敗は 成功のもと': '失敗しても、そこから学べば、次はうまくいく、という意味です。',
+      '善は 急げ': 'よいと思ったことは、すぐに始めるのがよい、という意味です。',
+      '親しき仲にも 礼儀あり': '仲のよい間がらでも、礼儀は大切にしましょう、という意味です。',
+      '住めば 都': 'どんな所でも、住みなれるとよい所に思えてくる、という意味です。',
+      '海老で 鯛を釣る': '少しの元手で、大きな得をする、という意味です。',
+      '目は口ほどに 物を言う': '言葉に出さなくても、目を見れば気持ちが伝わる、という意味です。',
+      'かわいい子には 旅をさせよ': '子どもがかわいいなら、甘やかさず、世の中の経験をさせるのがよい、という意味です。',
+      '残り物には 福がある': '人が取ったあとに残ったものに、思いがけずよいものがある、という意味です。',
+      '果報は 寝て待て': 'よい知らせは、あせらずに待つのがよい、という意味です。',
+      '弘法も 筆の誤り': '書の名人の弘法大師でも書きまちがえるように、上手な人にも失敗はある、という意味です。',
+      '灯台 もと暗し': '身近なことは、かえって気がつきにくい、という意味です。',
+      '火のない所に 煙は立たぬ': 'うわさが立つのは、何か原因があるからだ、という意味です。',
+      '帯に短し たすきに長し': '中途半端で、どちらの役にも立たない、という意味です。',
+      '類は 友を呼ぶ': '気の合う人や、似た人どうしは、自然と集まる、という意味です。',
+      '渡る世間に 鬼はなし': '世の中には、冷たい人ばかりでなく、やさしい人も必ずいる、という意味です。',
+      '餅は 餅屋': '何ごとも、専門の人にまかせるのがいちばんよい、という意味です。',
+      '暑さ寒さも 彼岸まで': '暑さは秋のお彼岸、寒さは春のお彼岸のころにはやわらぐ、という意味です。',
+      '桃栗三年 柿八年': '桃と栗は三年、柿は八年で実がなる。何ごとも、実を結ぶまでには時間がかかる、という意味です。',
+      '頭隠して 尻隠さず': '一部だけかくして、全部かくしたつもりになっている、という意味です。',
+      '井の中の蛙 大海を知らず': 'せまい世界にいて、外の広い世界を知らない、という意味です。',
+      '石橋を たたいて渡る': 'とても用心して、ものごとを進める、という意味です。',
+      '後の 祭り': '時期をのがしてしまい、もう間に合わない、という意味です。',
+      '言わぬが 花': 'はっきり言わないほうが、かえってよいこともある、という意味です。',
+      '嘘つきは 泥棒のはじまり': '平気でうそをつくようになると、悪いことも平気でするようになる、という教えです。',
+      '嘘から出た まこと': 'うそや冗談のつもりだったことが、本当になる、という意味です。',
+      '絵に描いた 餅': '見た目はよくても、実際の役には立たない、という意味です。',
+      '同じ釜の 飯を食う': 'いっしょに暮らし、苦楽をともにした親しい仲間のことです。',
+      '鬼の目にも 涙': 'こわい人でも、時にはやさしい心を見せる、という意味です。',
+      '親の心 子知らず': '親が子を思う気持ちは、なかなか子どもには伝わらない、という意味です。',
+      '蛙の子は 蛙': '子どもは親に似るものだ、という意味です。',
+      'かっぱの 川流れ': '泳ぎの上手なかっぱでも流されるように、名人でも失敗することがある、という意味です。',
+      '壁に耳あり 障子に目あり': 'ないしょの話は、どこかからもれやすいので気をつけましょう、という意味です。',
+      '苦あれば 楽あり': '苦しいことのあとには、楽しいことがある、という意味です。',
+      '芸は 身を助ける': '身につけた芸や特技は、いざというとき暮らしの助けになる、という意味です。',
+      '光陰 矢のごとし': '月日は、飛ぶ矢のようにあっという間にすぎる、という意味です。',
+      '転ばぬ先の 杖': '失敗しないように、前もって用心しておくことが大切、という意味です。',
+      '五十歩 百歩': '少しのちがいはあっても、だいたい同じ、という意味です。',
+      '山椒は小粒でも ぴりりと辛い': '体は小さくても、力や才能がすぐれている、という意味です。',
+      '三度目の 正直': '一度や二度はだめでも、三度目にはうまくいく、という意味です。',
+      '朱に交われば 赤くなる': '人は、つき合う友だちに影響されやすい、という意味です。',
+      '初心 忘るべからず': '始めたころの、まじめな気持ちを忘れてはいけない、という意味です。',
+      '雀百まで 踊り忘れず': '若いころに身についたことは、年をとっても忘れない、という意味です。',
+      '備えあれば 憂いなし': 'ふだんから準備をしておけば、心配はない、という意味です。',
+      '立つ鳥 跡を濁さず': '去るときは、きれいに後始末をしましょう、という意味です。',
+      '月と すっぽん': '二つのものが、くらべものにならないほどちがう、という意味です。',
+      '十人 十色': '好みや考え方は、人それぞれちがう、という意味です。',
+      'どんぐりの 背比べ': 'どれも同じくらいで、とくにすぐれたものがない、という意味です。',
+      'ない袖は 振れぬ': '持っていないものは、出したくても出せない、という意味です。',
+      '情けは 人のためならず': '人に親切にすると、めぐりめぐって自分にもよいことが返ってくる、という意味です。',
+      '習うより 慣れよ': '人に教わるより、自分で何度もやってみるほうが身につく、という意味です。',
+      '二兎を追う者は 一兎をも得ず': 'よくばって二つを同時にねらうと、どちらもうまくいかない、という意味です。',
+      'ぬかに 釘': 'いくら言っても手ごたえがなく、効き目がない、という意味です。',
+      '寝耳に 水': '思いがけない知らせに、とてもおどろく、という意味です。',
+      'のどもと過ぎれば 熱さを忘れる': 'つらいことも、すぎてしまえば忘れてしまう、という意味です。',
+      'のれんに 腕押し': '力を入れても、相手の手ごたえがない、という意味です。',
+      '人の噂も 七十五日': 'うわさは長くは続かず、そのうち忘れられる、という意味です。',
+      '百聞は 一見にしかず': '何度も話に聞くより、一度自分の目で見るほうがよくわかる、という意味です。',
+      '負けるが 勝ち': '相手に勝ちをゆずったほうが、けっきょくは得になることもある、という意味です。',
+      '待てば海路の 日和あり': 'あせらず待っていれば、そのうちよい時がやってくる、という意味です。',
+      '馬子にも 衣装': 'きちんとした服を着れば、だれでも立派に見える、という意味です。',
+      '実るほど 頭を垂れる稲穂かな': '立派な人ほど、いばらず腰が低い、という意味です。',
+      '病は 気から': '体の具合は、気持ちの持ちようにも左右される、という意味です。',
+      '安物買いの 銭失い': '安いものは質が悪いことが多く、かえって損をする、という意味です。',
+      '来年のことを言えば 鬼が笑う': '先のことはだれにもわからない、という意味です。',
+      '若い時の苦労は 買ってでもせよ': '若いころの苦労は、あとできっと役に立つ、という意味です。',
+      'ローマは 一日にしてならず': '大きなことは、長い時間と努力がなければできない、という意味です。',
+      '一石 二鳥': '一つのことをして、二つの得をする、という意味です。',
+      '一年の計は 元旦にあり': '一年の計画は、はじめの元日に立てるのがよい、という意味です。',
+    };
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function normalizeForCompare(s) {
+      return (s || '').replace(/\s/g, '').replace(/、|。/g, '');
+    }
+
+    function isMatchSaid(said, expected) {
+      const a = normalizeForCompare(said);
+      const b = normalizeForCompare(expected);
+      if (a === b) return true;
+      if (a.length >= 2 && b.length >= 2 && (a.includes(b) || b.includes(a))) return true;
+      if (b.length >= 3 && a.length >= 2) {
+        const mid = Math.floor(b.length / 2);
+        if (a.includes(b.slice(0, mid)) || a.includes(b.slice(-mid))) return true;
+      }
+      return false;
+    }
+
+    function startGame() {
+      deck = shuffle(KARUTA_DATA).slice(0, 10);
+      currentIndex = 0;
+      score = 0;
+      startScreen.style.display = 'none';
+      resultScreen.style.display = 'none';
+      gameScreen.style.display = 'block';
+      initSpeech();
+      showQuestion();
+    }
+
+    function initSpeech() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        micBtn.style.display = 'none';
+        return;
+      }
+      recognition = new SpeechRecognition();
+      recognition.lang = 'ja-JP';
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.onresult = function(e) {
+        const t = (e.results[0] && e.results[0][0]) ? e.results[0][0].transcript : '';
+        micStatus.textContent = '「' + t + '」';
+        checkSpokenAnswer(t);
+      };
+      recognition.onend = function() {
+        micBtn.classList.remove('listening');
+        micBtn.disabled = false;
+        micBtn.textContent = '🎤 マイクで答える';
+      };
+      recognition.onerror = function() {
+        micBtn.classList.remove('listening');
+        micBtn.disabled = false;
+        micBtn.textContent = '🎤 マイクで答える';
+        micStatus.textContent = '聞き取れませんでした。もう一度か、下から選んでね。';
+      };
+    }
+
+    function getShimoChoices(correctShimo) {
+      const others = KARUTA_DATA.map(d => d.shimo).filter(s => s !== correctShimo);
+      const shuffled = shuffle(others);
+      const choices = [correctShimo, ...shuffled.slice(0, 3)].slice(0, 4);
+      return shuffle(choices);
+    }
+
+    function showQuestion() {
+      answered = false;
+      messageEl.textContent = '';
+      messageEl.className = 'message';
+      nextBtn.style.display = 'none';
+      micStatus.textContent = '';
+      hintArea.style.display = 'none';
+      hintBtn.disabled = false;
+      hintBtn.textContent = '💡 ヒント（候補を見る）';
+      hintBtn.classList.remove('revealed');
+      meaningText.style.display = 'none';
+      meaningText.textContent = '';
+
+      const card = deck[currentIndex];
+      yomifudaText.textContent = card.kami;
+
+      const choices = getShimoChoices(card.shimo);
+      torifudaGrid.innerHTML = '';
+      choices.forEach(shimo => {
+        const div = document.createElement('div');
+        div.className = 'torifuda-card';
+        div.textContent = shimo;
+        div.dataset.shimo = shimo;
+        div.addEventListener('click', () => onSelectCard(div, shimo));
+        torifudaGrid.appendChild(div);
+      });
+
+      if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
+        readAloudBtn.style.display = 'inline-block';
+      } else {
+        readAloudBtn.style.display = 'none';
+      }
+    }
+
+    function showMeaning() {
+      const card = deck[currentIndex];
+      const key = card.kami + ' ' + card.shimo;
+      const text = MEANING_MAP[key] || '意味の説明は、まだありません。';
+      meaningText.textContent = text;
+      meaningText.style.display = 'block';
+    }
+
+    function showHint() {
+      hintArea.style.display = 'block';
+      hintBtn.disabled = true;
+      hintBtn.textContent = '候補を表示しました';
+      hintBtn.classList.add('revealed');
+    }
+
+    function checkSpokenAnswer(said) {
+      if (answered) return;
+      const card = deck[currentIndex];
+      const ok = isMatchSaid(said, card.shimo);
+      setAnswerResult(ok, card.shimo);
+    }
+
+    function setAnswerResult(ok, correctShimo) {
+      answered = true;
+      const cards = torifudaGrid.querySelectorAll('.torifuda-card');
+      cards.forEach(c => {
+        c.style.pointerEvents = 'none';
+        if (c.dataset.shimo === correctShimo) c.classList.add('correct');
+        else c.classList.remove('wrong');
+      });
+
+      if (ok) {
+        score++;
+        messageEl.textContent = '〇 正解！ よく言えたね！';
+        messageEl.className = 'message correct-msg';
+      } else {
+        messageEl.textContent = '× 正解は「' + correctShimo + '」でした。またつぎで言ってみてね。';
+        messageEl.className = 'message wrong-msg';
+      }
+      nextBtn.style.display = 'block';
+    }
+
+    function onSelectCard(el, selected) {
+      if (answered) return;
+      answered = true;
+
+      const correct = deck[currentIndex].shimo;
+      const cards = torifudaGrid.querySelectorAll('.torifuda-card');
+      cards.forEach(c => {
+        c.style.pointerEvents = 'none';
+        if (c.dataset.shimo === correct) c.classList.add('correct');
+        else if (c === el) c.classList.add('wrong');
+      });
+
+      if (selected === correct) {
+        score++;
+        messageEl.textContent = '〇 正解！';
+        messageEl.className = 'message correct-msg';
+      } else {
+        messageEl.textContent = '× 正解は「' + correct + '」でした';
+        messageEl.className = 'message wrong-msg';
+      }
+      nextBtn.style.display = 'block';
+    }
+
+    function startListening() {
+      if (!recognition || answered) return;
+      micBtn.classList.add('listening');
+      micBtn.disabled = true;
+      micBtn.textContent = '🎤 きいてます…';
+      micStatus.textContent = 'つづきを言ってね';
+      try {
+        recognition.start();
+      } catch (e) {
+        micBtn.classList.remove('listening');
+        micBtn.disabled = false;
+        micBtn.textContent = '🎤 マイクで答える';
+      }
+    }
+
+    function nextQuestion() {
+      currentIndex++;
+      if (currentIndex >= deck.length) {
+        gameScreen.style.display = 'none';
+        resultScreen.style.display = 'block';
+        document.getElementById('final-score').textContent =
+          score + ' / ' + deck.length + ' 問 正解！';
+        return;
+      }
+      showQuestion();
+    }
+
+    function readAloud() {
+      const text = deck[currentIndex].kami;
+      if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ja-JP';
+      u.rate = 0.9;
+      window.speechSynthesis.speak(u);
+    }
+
+    document.getElementById('start-btn').addEventListener('click', startGame);
+    document.getElementById('next-btn').addEventListener('click', nextQuestion);
+    document.getElementById('again-btn').addEventListener('click', startGame);
+    readAloudBtn.addEventListener('click', readAloud);
+    micBtn.addEventListener('click', startListening);
+    hintBtn.addEventListener('click', showHint);
+    meaningBtn.addEventListener('click', showMeaning);
+  </script>
+</body>
+</html>
