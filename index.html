@@ -31,6 +31,10 @@
       margin-bottom: 1.5rem;
     }
 
+    .sound-row { display: flex; gap: 0.75rem; justify-content: center; margin-bottom: 0.75rem; }
+    .sound-row button { min-height: 48px; padding: 0.4rem 1.2rem; font-size: 1.1rem; font-weight: bold; color: #5c3d2e; background: #fff; border: 2px solid #8b4513; border-radius: 12px; cursor: pointer; }
+    .sound-row button[aria-pressed="true"] { background: #5c3d2e; color: #fff; }
+
     /* スタート画面 */
     .start-screen {
       text-align: center;
@@ -280,6 +284,7 @@
 <body>
   <div class="container">
     <h1>れんげの家</h1>
+    <div class="sound-row"><button type="button" id="fx" aria-pressed="true">効果音：入</button><button type="button" id="voice" aria-pressed="true">読み上げ：入</button></div>
     <p class="subtitle">前半を見て、つづき（後半）を言ってね</p>
 
     <div id="start-screen" class="start-screen">
@@ -433,6 +438,32 @@
     let score = 0;
     let answered = false;
     let recognition = null;
+    let talk = true;
+    const $ = i => document.getElementById(i);
+// 効果音（音のファイルは使わず、その場で作る。聞き取りやすい低めの音が中心）
+let ac=null,fxOn=true,sayTimer=0;
+const tone=(c,o,f,t,d,g=.3,type='triangle',f2=0)=>{const s=c.createOscillator(),a=c.createGain();s.type=type;s.frequency.setValueAtTime(f,t);if(f2)s.frequency.exponentialRampToValueAtTime(f2,t+d);a.gain.setValueAtTime(.0001,t);a.gain.exponentialRampToValueAtTime(g,t+.012);a.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(a).connect(o);s.start(t);s.stop(t+d+.02)};
+const hit=(c,o,t,d,g,f)=>{const b=c.createBuffer(1,Math.ceil(c.sampleRate*d),c.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=(Math.random()*2-1)*(1-i/x.length)**2;const s=c.createBufferSource(),q=c.createBiquadFilter(),a=c.createGain();s.buffer=b;q.type='bandpass';q.frequency.value=f;a.gain.value=g;s.connect(q).connect(a).connect(o);s.start(t)};
+const seq=(c,o,t,a,gap,d)=>a.forEach((f,i)=>tone(c,o,f,t+i*gap,d));
+const FX={
+ dice:(c,o,t)=>{hit(c,o,t,.06,.9,900);tone(c,o,260,t,.05,.2)},
+ step:(c,o,t)=>tone(c,o,440,t,.1,.28,'triangle',620),
+ up:(c,o,t)=>seq(c,o,t,[392,494,587,784],.09,.22),
+ down:(c,o,t)=>seq(c,o,t,[523,440,349,262],.12,.24),
+ card:(c,o,t)=>seq(c,o,t,[523,659],.12,.4),
+ quiz:(c,o,t)=>seq(c,o,t,[587,440,587,440],.13,.16),
+ ok:(c,o,t)=>seq(c,o,t,[659,523,659,523],.14,.45),
+ ng:(c,o,t)=>seq(c,o,t,[330,277],.18,.3),
+ put:(c,o,t)=>tone(c,o,300,t,.16,.4,'sine',560),
+ roll:(c,o,t)=>{for(let i=0;i<16;i++){tone(c,o,120,t+i*.05,.07,.12+i*.015,'sine',80);hit(c,o,t+i*.05,.04,.15,300)}},
+ don:(c,o,t)=>{tone(c,o,150,t,.35,.7,'sine',60);hit(c,o,t,.1,.5,250)},
+ goal:(c,o,t)=>{[[392,0],[392,.15],[392,.3],[523,.45],[466,.8],[523,1]].forEach(([f,d],i)=>{tone(c,o,f,t+d,i>4?.8:.3,.28);tone(c,o,f*1.26,t+d,i>4?.8:.3,.16)});for(let i=0;i<26;i++)hit(c,o,t+1.1+i*.055+Math.random()*.03,.05,.45,1100)}};
+const wake=()=>{try{ac=ac||new(self.AudioContext||self.webkitAudioContext)();if(ac.state!=='running')ac.resume()}catch{}};
+const fx=n=>{if(!fxOn)return;wake();if(ac)try{FX[n](ac,ac.destination,ac.currentTime+.02)}catch{}};
+const say=(t,d=0)=>{clearTimeout(sayTimer);if(!talk||!('speechSynthesis'in self))return;speechSynthesis.cancel();sayTimer=setTimeout(()=>{const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';u.rate=.85;speechSynthesis.speak(u)},d)};
+document.addEventListener('pointerdown',()=>{wake();if(talk&&self.speechSynthesis){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}},{once:true});
+$('fx').onclick=()=>{fxOn=!fxOn;$('fx').textContent=`効果音：${fxOn?'入':'切'}`;$('fx').setAttribute('aria-pressed',fxOn);fx('card')};
+$('voice').onclick=()=>{talk=!talk;$('voice').textContent=`読み上げ：${talk?'入':'切'}`;$('voice').setAttribute('aria-pressed',talk);if(talk)say('読み上げをはじめます');else{clearTimeout(sayTimer);self.speechSynthesis?.cancel()}};
 
     const startScreen = document.getElementById('start-screen');
     const gameScreen = document.getElementById('game-screen');
@@ -655,6 +686,8 @@
       } else {
         readAloudBtn.style.display = 'none';
       }
+      fx('card');
+      say(card.kami + '、、、つづきは、何でしょう？', 600);
     }
 
     function showMeaning() {
@@ -663,6 +696,7 @@
       const text = MEANING_MAP[key] || '意味の説明は、まだありません。';
       meaningText.textContent = text;
       meaningText.style.display = 'block';
+      say(text);
     }
 
     function showHint() {
@@ -697,6 +731,13 @@
         messageEl.className = 'message wrong-msg';
       }
       nextBtn.style.display = 'block';
+      announce(ok);
+    }
+
+    function announce(ok) {
+      const card = deck[currentIndex];
+      fx(ok ? 'ok' : 'ng');
+      say((ok ? '正解です。' : '答えは、') + card.kami + '、' + card.shimo + '。', 850);
     }
 
     function onSelectCard(el, selected) {
@@ -720,10 +761,13 @@
         messageEl.className = 'message wrong-msg';
       }
       nextBtn.style.display = 'block';
+      announce(selected === correct);
     }
 
     function startListening() {
       if (!recognition || answered) return;
+      clearTimeout(sayTimer); // 読み上げの声をマイクが拾わないように止める
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
       micBtn.classList.add('listening');
       micBtn.disabled = true;
       micBtn.textContent = '🎤 きいてます…';
@@ -744,6 +788,8 @@
         resultScreen.style.display = 'block';
         document.getElementById('final-score').textContent =
           score + ' / ' + deck.length + ' 問 正解！';
+        fx('goal');
+        say('おつかれさまでした。' + deck.length + '問のうち、' + score + '問、正解です。', 2300);
         return;
       }
       showQuestion();
@@ -752,6 +798,7 @@
     function readAloud() {
       const text = deck[currentIndex].kami;
       if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+      clearTimeout(sayTimer);
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
       u.lang = 'ja-JP';
